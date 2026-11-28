@@ -20,7 +20,7 @@ async function loadAdminData() {
       orderBy: [{ fiscalYear: "desc" }, { updatedAt: "desc" }],
       include: {
         expenses: {
-          orderBy: [{ componentCategory: "asc" }, { accountCode: "asc" }],
+          orderBy: [{ month: "asc" }, { accountCode: "asc" }],
         },
       },
     }),

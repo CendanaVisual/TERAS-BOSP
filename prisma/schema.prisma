@@ -73,6 +73,8 @@ model ExpenseItem {
   componentCategory String
   accountCode       String
   description       String
+  transactionDate   String?
+  month             Int?
   fundSource        FundSource   @default(BOSP_REGULER)
   plannedAmount     Decimal      @db.Decimal(18, 2)
   realizedAmount    Decimal      @db.Decimal(18, 2)
@@ -80,6 +82,7 @@ model ExpenseItem {
 
   @@index([budgetPeriodId])
   @@index([componentCategory])
+  @@index([month])
 }
 
 model PublicFeedback {

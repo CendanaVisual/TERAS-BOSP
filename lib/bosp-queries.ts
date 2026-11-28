@@ -5,6 +5,7 @@ import {
   BOSP_COMPONENT_COLORS,
   BOSP_COMPONENT_SHORT_LABELS,
   formatPercentage,
+  getMonthNameId,
   normalizeBospComponent,
 } from "./bosp-constants";
 import { toNumber } from "./utils";
@@ -15,10 +16,20 @@ export interface SerializedExpenseItem {
   componentCategory: string;
   accountCode: string;
   description: string;
+  transactionDate: string | null;
+  month: number | null;
   fundSource: FundSource;
   plannedAmount: number;
   realizedAmount: number;
   absorptionPct: number;
+}
+
+export interface MonthlyBreakdownItem {
+  month: number;
+  monthName: string;
+  plannedAmount: number;
+  realizedAmount: number;
+  itemCount: number;
 }
 
 export interface ComponentBreakdownItem {
@@ -51,6 +62,7 @@ export interface SerializedBudgetPeriod {
   updatedAt: string;
   expenses: SerializedExpenseItem[];
   componentBreakdown: ComponentBreakdownItem[];
+  monthlyBreakdown: MonthlyBreakdownItem[];
 }
 
 export interface SerializedSchoolProfile {
@@ -91,6 +103,8 @@ export function serializeBudgetPeriod(
       componentCategory: string;
       accountCode: string;
       description: string;
+      transactionDate?: string | null;
+      month?: number | null;
       fundSource: FundSource;
       plannedAmount: unknown;
       realizedAmount: unknown;
@@ -106,6 +120,8 @@ export function serializeBudgetPeriod(
       componentCategory: normalizeBospComponent(item.componentCategory),
       accountCode: item.accountCode,
       description: item.description,
+      transactionDate: item.transactionDate ?? null,
+      month: item.month ?? null,
       fundSource: item.fundSource,
       plannedAmount,
       realizedAmount,
@@ -153,6 +169,29 @@ export function serializeBudgetPeriod(
     }
   );
 
+  const byMonth = new Map<
+    number,
+    { planned: number; realized: number; count: number }
+  >();
+  for (const exp of expenses) {
+    if (!exp.month || exp.month < 1 || exp.month > 12) continue;
+    const prev = byMonth.get(exp.month) ?? { planned: 0, realized: 0, count: 0 };
+    prev.planned += exp.plannedAmount;
+    prev.realized += exp.realizedAmount;
+    prev.count += 1;
+    byMonth.set(exp.month, prev);
+  }
+
+  const monthlyBreakdown: MonthlyBreakdownItem[] = Array.from(byMonth.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([month, agg]) => ({
+      month,
+      monthName: getMonthNameId(month),
+      plannedAmount: agg.planned,
+      realizedAmount: agg.realized,
+      itemCount: agg.count,
+    }));
+
   return {
     id: period.id,
     fiscalYear: period.fiscalYear,
@@ -172,6 +211,7 @@ export function serializeBudgetPeriod(
     updatedAt: period.updatedAt.toISOString(),
     expenses,
     componentBreakdown,
+    monthlyBreakdown,
   };
 }
 
@@ -183,14 +223,13 @@ export async function getPublicPortalData(filters?: {
     id: "default",
     name: "SD Negeri 7 Pedungan",
     npsn: "50103107",
-    address:
-      "Jl. Raya Sesetan No. 285, Kel. Pedungan, Kec. Denpasar Selatan, Kota Denpasar, Bali 80222",
-    headmaster: "Ni Luh Putu Sariani, S.Pd., M.Pd.",
-    treasurer: "I Made Adi Wirawan, S.Pd.",
+    address: "Jalan Pulau Moyo No. 63 Pedungan, Denpasar Selatan, Bali",
+    headmaster: "Made Wahyuni Indrawati, S.Pd.SD., M.Pd.",
+    treasurer: "Ni Luh Putu Sri Cahayani, S.Pd.",
     phone: "(0361) 720418",
     email: "sdn7pedungan63@gmail.com",
-    district: "Kec. Denpasar Selatan, Kota Denpasar",
-    province: "Provinsi Bali",
+    district: "Denpasar Selatan",
+    province: "Bali",
     updatedAt: new Date().toISOString(),
   };
 
@@ -254,7 +293,7 @@ export async function getPublicPortalData(filters?: {
         orderBy: { updatedAt: "desc" },
         include: {
           expenses: {
-            orderBy: [{ componentCategory: "asc" }, { accountCode: "asc" }],
+            orderBy: [{ month: "asc" }, { accountCode: "asc" }],
           },
         },
       });

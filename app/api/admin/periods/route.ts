@@ -10,10 +10,24 @@ const expenseInputSchema = z.object({
   componentCategory: z.string().min(1),
   accountCode: z.string().min(1),
   description: z.string().min(1),
+  transactionDate: z.string().nullable().optional(),
+  month: z.number().int().min(1).max(12).nullable().optional(),
   fundSource: z.enum(["BOSP_REGULER", "BOSP_KINERJA"]),
   plannedAmount: z.number().nonnegative(),
   realizedAmount: z.number().nonnegative(),
 });
+
+const schoolMetadataSyncSchema = z
+  .object({
+    name: z.string().optional(),
+    address: z.string().optional(),
+    district: z.string().optional(),
+    province: z.string().optional(),
+    headmaster: z.string().optional(),
+    treasurer: z.string().optional(),
+  })
+  .nullable()
+  .optional();
 
 const createPeriodSchema = z.object({
   fiscalYear: z.number().int().min(2015).max(2040),
@@ -29,6 +43,7 @@ const createPeriodSchema = z.object({
   documentMimeType: z.string().nullable().optional(),
   status: z.enum(["DRAFT", "PUBLISHED"]).default("PUBLISHED"),
   notes: z.string().nullable().optional(),
+  syncSchoolProfile: schoolMetadataSyncSchema,
   expenses: z.array(expenseInputSchema).min(1, "Minimal 1 rincian belanja harus ada"),
 });
 
@@ -42,7 +57,7 @@ export async function GET() {
     orderBy: [{ fiscalYear: "desc" }, { updatedAt: "desc" }],
     include: {
       expenses: {
-        orderBy: [{ componentCategory: "asc" }, { accountCode: "asc" }],
+        orderBy: [{ month: "asc" }, { accountCode: "asc" }],
       },
     },
   });
@@ -102,6 +117,8 @@ export async function POST(request: NextRequest) {
             componentCategory: normalizeBospComponent(item.componentCategory),
             accountCode: item.accountCode.trim(),
             description: item.description.trim(),
+            transactionDate: item.transactionDate?.trim() || null,
+            month: item.month ?? null,
             fundSource: item.fundSource as FundSource,
             plannedAmount: item.plannedAmount,
             realizedAmount: item.realizedAmount,
@@ -110,10 +127,28 @@ export async function POST(request: NextRequest) {
       },
       include: {
         expenses: {
-          orderBy: [{ componentCategory: "asc" }, { accountCode: "asc" }],
+          orderBy: [{ month: "asc" }, { accountCode: "asc" }],
         },
       },
     });
+
+    if (d.syncSchoolProfile) {
+      const existingSchool = await prisma.schoolProfile.findFirst();
+      const s = d.syncSchoolProfile;
+      if (existingSchool) {
+        await prisma.schoolProfile.update({
+          where: { id: existingSchool.id },
+          data: {
+            ...(s.name ? { name: s.name } : {}),
+            ...(s.address ? { address: s.address } : {}),
+            ...(s.district ? { district: s.district } : {}),
+            ...(s.province ? { province: s.province } : {}),
+            ...(s.headmaster ? { headmaster: s.headmaster } : {}),
+            ...(s.treasurer ? { treasurer: s.treasurer } : {}),
+          },
+        });
+      }
+    }
 
     return NextResponse.json(
       { period: serializeBudgetPeriod(created) },

@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Calendar,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -14,8 +15,15 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { BOSP_COMPONENTS, formatRupiah } from "@/lib/bosp-constants";
+import {
+  BOSP_COMPONENTS,
+  formatRupiah,
+  formatRupiahCompact,
+  getMonthNameId,
+  MONTH_NAMES_ID,
+} from "@/lib/bosp-constants";
 import type { ExtractedBospData } from "@/lib/ai-extractor";
+import type { BkuMonthlySummary, BkuSchoolMetadata } from "@/lib/bku-bos-k3-parser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +43,8 @@ interface EditableExpense {
   componentCategory: string;
   accountCode: string;
   description: string;
+  transactionDate: string;
+  month: number | null;
   fundSource: "BOSP_REGULER" | "BOSP_KINERJA";
   plannedAmount: number;
   realizedAmount: number;
@@ -49,6 +59,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [extractionInfo, setExtractionInfo] = useState<{
     mode: ExtractedBospData["extractionMode"];
+    formatDetected?: "BKU_BOS_K3" | "ARKAS_GENERIC";
     warning?: string;
     fileName: string;
     docUrl: string;
@@ -56,6 +67,8 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
     docMimeType: string;
     storageProvider?: string;
     storageWarning?: string;
+    monthlySummaries?: BkuMonthlySummary[];
+    schoolMetadata?: BkuSchoolMetadata;
   } | null>(null);
 
   // Editable review state (Human-in-the-Loop)
@@ -67,10 +80,23 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
   const [performanceReceived, setPerformanceReceived] = useState<number>(0);
   const [notes, setNotes] = useState<string>("");
   const [expenses, setExpenses] = useState<EditableExpense[]>([]);
+  const [monthFilter, setMonthFilter] = useState<number | "ALL">("ALL");
+  const [syncSchoolFromBku, setSyncSchoolFromBku] = useState<boolean>(false);
 
   const totalReceived = regularReceived + performanceReceived;
-  const totalSpent = expenses.reduce((sum, item) => sum + (Number(item.realizedAmount) || 0), 0);
+  const totalSpent = expenses.reduce(
+    (sum, item) => sum + (Number(item.realizedAmount) || 0),
+    0
+  );
   const endingBalance = openingBalance + totalReceived - totalSpent;
+
+  const visibleExpenses = useMemo(() => {
+    return expenses
+      .map((row, originalIndex) => ({ row, originalIndex }))
+      .filter(({ row }) =>
+        monthFilter === "ALL" ? true : row.month === monthFilter
+      );
+  }, [expenses, monthFilter]);
 
   const processFile = async (file: File) => {
     setError(null);
@@ -85,7 +111,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         setError(data.error || "Gagal mengekstrak dokumen.");
@@ -100,14 +126,27 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
       setRegularReceived(ext.regularReceived);
       setPerformanceReceived(ext.performanceReceived);
       setNotes(ext.notes || "");
+      setMonthFilter("ALL");
+      setSyncSchoolFromBku(Boolean(ext.schoolMetadata?.headmaster));
       setExpenses(
         ext.expenses.length > 0
-          ? ext.expenses
+          ? ext.expenses.map((item) => ({
+              componentCategory: item.componentCategory,
+              accountCode: item.accountCode,
+              description: item.description,
+              transactionDate: item.transactionDate || "",
+              month: item.month ?? null,
+              fundSource: item.fundSource,
+              plannedAmount: item.plannedAmount,
+              realizedAmount: item.realizedAmount,
+            }))
           : [
               {
                 componentCategory: BOSP_COMPONENTS[0],
-                accountCode: "5.1.02.01.01.0001",
+                accountCode: "0001/BOS-R/I/2026",
                 description: "",
+                transactionDate: "",
+                month: 1,
                 fundSource: "BOSP_REGULER",
                 plannedAmount: 0,
                 realizedAmount: 0,
@@ -117,6 +156,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
 
       setExtractionInfo({
         mode: ext.extractionMode,
+        formatDetected: ext.formatDetected,
         warning: ext.warning,
         fileName: file.name,
         docUrl: data.document?.url || "",
@@ -124,6 +164,8 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
         docMimeType: data.document?.mimeType || file.type,
         storageProvider: data.document?.storageProvider,
         storageWarning: data.document?.storageWarning,
+        monthlySummaries: ext.monthlySummaries,
+        schoolMetadata: ext.schoolMetadata,
       });
       setHasDraft(true);
     } catch {
@@ -147,11 +189,11 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
   };
 
   const updateExpense = (
-    idx: number,
+    originalIndex: number,
     patch: Partial<EditableExpense>
   ) => {
     setExpenses((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
+      prev.map((row, i) => (i === originalIndex ? { ...row, ...patch } : row))
     );
   };
 
@@ -160,8 +202,10 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
       ...prev,
       {
         componentCategory: BOSP_COMPONENTS[4],
-        accountCode: "5.1.02.01.01.0024",
+        accountCode: "0001/BOS-R/SDN7PDN/I/2026",
         description: "Belanja Operasional Baru",
+        transactionDate: "",
+        month: monthFilter === "ALL" ? 1 : monthFilter,
         fundSource: "BOSP_REGULER",
         plannedAmount: 0,
         realizedAmount: 0,
@@ -169,14 +213,16 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
     ]);
   };
 
-  const removeExpenseRow = (idx: number) => {
-    setExpenses((prev) => prev.filter((_, i) => i !== idx));
+  const removeExpenseRow = (originalIndex: number) => {
+    setExpenses((prev) => prev.filter((_, i) => i !== originalIndex));
   };
 
   const savePeriod = async (status: "DRAFT" | "PUBLISHED") => {
     setError(null);
     setStatusMsg(null);
-    const validExpenses = expenses.filter((e) => e.description.trim().length > 0);
+    const validExpenses = expenses.filter(
+      (e) => e.description.trim().length > 0
+    );
     if (validExpenses.length === 0) {
       setError("Minimal 1 baris rincian belanja harus diisi.");
       return;
@@ -201,17 +247,24 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
           documentMimeType: extractionInfo?.docMimeType || null,
           status,
           notes,
-          expenses: validExpenses,
+          syncSchoolProfile:
+            syncSchoolFromBku && extractionInfo?.schoolMetadata
+              ? extractionInfo.schoolMetadata
+              : null,
+          expenses: validExpenses.map((e) => ({
+            ...e,
+            transactionDate: e.transactionDate || null,
+          })),
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         setError(data.error || "Gagal menyimpan laporan anggaran.");
       } else {
         setStatusMsg(
           status === "PUBLISHED"
-            ? `Berhasil dipublikasikan! Laporan Tahun ${fiscalYear} (${stage}) kini tampil di Portal Umum.`
+            ? `Berhasil dipublikasikan! Laporan Tahun ${fiscalYear} (${stage}) dengan ${validExpenses.length} transaksi kini tampil di Portal Umum.`
             : `Tersimpan sebagai Draft! Anda dapat meninjau atau mempublikasikannya nanti di tab Manajemen Publikasi.`
         );
         setHasDraft(false);
@@ -225,6 +278,23 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
     }
   };
 
+  const modeBadgeLabel = (mode: ExtractedBospData["extractionMode"]) => {
+    switch (mode) {
+      case "ai-gemini-bku":
+        return "BKU BOS-K3 + Gemini AI";
+      case "ai-openai-bku":
+        return "BKU BOS-K3 + OpenAI";
+      case "bku-bos-k3":
+        return "Parser BKU BOS-K3";
+      case "ai-gemini":
+        return "Diekstrak via Gemini AI";
+      case "ai-openai":
+        return "Diekstrak via OpenAI";
+      default:
+        return "Parser Heuristik Lokal";
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Upload Dropzone Card */}
@@ -234,16 +304,16 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-[#B8862D]" />
-                AI Smart Upload &amp; Extractor (ARKAS / BOSP Salur)
+                AI Smart Upload &amp; Extractor (BKU ARKAS BOS-K3 / BOSP)
               </CardTitle>
               <CardDescription>
-                Seret dan lepas file laporan Excel (.xlsx/.xls) atau PDF (.pdf) dari ARKAS. AI akan mengekstrak angka dan memetakan rincian ke 12 Komponen Standar BOSP.
+                Unggah file Excel BKU ARKAS multi-sheet bulanan (Format BOS-K3), Rekap RKAS (.xlsx/.xls), atau PDF (.pdf). Sistem otomatis membaca tiap sheet bulan, menghitung saldo tepat, dan memetakan ke 12 Komponen Standar BOSP.
               </CardDescription>
             </div>
-            <a href="/api/admin/sample-excel" download>
-              <Button type="button" variant="outline" size="sm">
+            <a href="/api/admin/sample-excel" download className="shrink-0">
+              <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto">
                 <Download className="h-3.5 w-3.5" />
-                Unduh Contoh Excel ARKAS
+                Unduh Template BKU ARKAS (BOS-K3)
               </Button>
             </a>
           </div>
@@ -272,7 +342,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             onClick={() => !extracting && fileInputRef.current?.click()}
-            className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 sm:p-10 text-center transition-all cursor-pointer ${
+            className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-7 sm:p-10 text-center transition-all cursor-pointer ${
               dragging
                 ? "border-[#B8862D] bg-[#FAF1DE]"
                 : "border-[#D9CBB2] bg-[#FAF6EE]/70 hover:border-[#B8862D] hover:bg-[#FAF5EB]"
@@ -288,38 +358,38 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
 
             {extracting ? (
               <div className="space-y-3">
-                <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#0F2A56]" />
+                <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#B8862D]" />
                 <div>
-                  <p className="font-bold text-[#0F2A56]">
-                    Sedang Membaca & Mengekstrak Dokumen dengan AI...
+                  <p className="font-bold text-[#141923]">
+                    Sedang Membaca Tiap Sheet BKU &amp; Memetakan dengan AI...
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Mengidentifikasi tahun anggaran, saldo, serta memetakan belanja ke 12 Komponen BOSP.
+                  <p className="text-xs text-[#6B6253] mt-1">
+                    Mengidentifikasi saldo awal, pencairan SP2D, transaksi per bulan, serta 12 Komponen Standar BOSP.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-xs border border-slate-200 text-[#0F2A56]">
-                  <UploadCloud className="h-7 w-7" />
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-xs border border-[#E5DAC5] text-[#141923]">
+                  <UploadCloud className="h-7 w-7 text-[#B8862D]" />
                 </div>
                 <div>
-                  <p className="text-sm sm:text-base font-bold text-[#0F2A56]">
-                    Klik untuk memilih file atau seret dokumen ke area ini
+                  <p className="text-sm sm:text-base font-bold text-[#141923]">
+                    Klik untuk memilih file atau seret dokumen BKU ke area ini
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Mendukung BKU / Rekap Realisasi ARKAS dalam format{" "}
-                    <span className="font-semibold text-slate-700">.xlsx, .xls</span> atau{" "}
-                    <span className="font-semibold text-slate-700">.pdf</span> (maks. 15 MB)
+                  <p className="text-xs text-[#6B6253] mt-1">
+                    Mendukung <strong>BKU ARKAS Format BOS-K3 (multi-sheet tiap bulan)</strong>, Rekap RKAS{" "}
+                    <span className="font-semibold text-[#141923]">.xlsx / .xls / .csv</span>, maupun{" "}
+                    <span className="font-semibold text-[#141923]">.pdf</span>
                   </p>
                 </div>
-                <div className="flex items-center justify-center gap-3 pt-1 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-[#6B6253]">
                   <span className="inline-flex items-center gap-1">
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                    Excel ARKAS
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-[#0D6E52]" />
+                    BKU BOS-K3 Multi-Sheet
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <FileText className="h-3.5 w-3.5 text-blue-600" />
+                    <FileText className="h-3.5 w-3.5 text-[#B8862D]" />
                     PDF BOSP Salur
                   </span>
                 </div>
@@ -346,12 +416,13 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                             : "emerald"
                         }
                       >
-                        {extractionInfo.mode === "ai-gemini"
-                          ? "Diekstrak via Gemini AI"
-                          : extractionInfo.mode === "ai-openai"
-                          ? "Diekstrak via OpenAI"
-                          : "Parser Heuristik Lokal"}
+                        {modeBadgeLabel(extractionInfo.mode)}
                       </Badge>
+                      {extractionInfo.formatDetected === "BKU_BOS_K3" && (
+                        <Badge variant="default">
+                          Format BOS-K3 ({extractionInfo.monthlySummaries?.length ?? 1} Bulan)
+                        </Badge>
+                      )}
                       {extractionInfo.storageProvider &&
                         extractionInfo.storageProvider !== "none" && (
                           <Badge variant="navy">
@@ -374,7 +445,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
             </div>
 
             {(extractionInfo?.warning || extractionInfo?.storageWarning) && (
-              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
                 {extractionInfo.warning && <p>• {extractionInfo.warning}</p>}
                 {extractionInfo.storageWarning && (
                   <p>• {extractionInfo.storageWarning}</p>
@@ -384,6 +455,83 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
           </CardHeader>
 
           <CardContent className="pt-5 space-y-6">
+            {/* Monthly Sheet Breakdown Pills (for BKU BOS-K3 multi-sheet) */}
+            {extractionInfo?.monthlySummaries &&
+              extractionInfo.monthlySummaries.length > 0 && (
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#5A5347] flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-[#B8862D]" />
+                    Ringkasan Sheet Bulanan Terdeteksi ({extractionInfo.monthlySummaries.length} Bulan)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMonthFilter("ALL")}
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                        monthFilter === "ALL"
+                          ? "border-[#141923] bg-[#141923] text-[#F4E6C3]"
+                          : "border-[#E5DAC5] bg-white text-[#4A4337] hover:bg-[#FAF5EB]"
+                      }`}
+                    >
+                      Semua Bulan ({expenses.length} trx)
+                    </button>
+                    {extractionInfo.monthlySummaries.map((ms) => {
+                      const active = monthFilter === ms.month;
+                      return (
+                        <button
+                          key={`${ms.sheetName}-${ms.month}`}
+                          type="button"
+                          onClick={() => setMonthFilter(ms.month)}
+                          className={`rounded-xl border px-3 py-2 text-left text-xs transition cursor-pointer ${
+                            active
+                              ? "border-[#B8862D] bg-[#FAF1DE] text-[#141923] ring-1 ring-[#C9A24D]"
+                              : "border-[#E5DAC5] bg-white text-[#4A4337] hover:bg-[#FAF5EB]"
+                          }`}
+                        >
+                          <div className="font-bold">{ms.monthName}</div>
+                          <div className="text-[11px] text-[#6B6253] tabular-nums">
+                            {ms.transactionCount} trx • {formatRupiahCompact(ms.totalSpent)}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+            {/* Optional School Profile Sync from BKU Header */}
+            {extractionInfo?.schoolMetadata &&
+              (extractionInfo.schoolMetadata.headmaster ||
+                extractionInfo.schoolMetadata.address) && (
+                <label className="flex items-start gap-3 rounded-xl border border-[#E5D7BC] bg-[#FAF6EE] p-3.5 text-xs text-[#3C3528] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={syncSchoolFromBku}
+                    onChange={(e) => setSyncSchoolFromBku(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded accent-[#B8862D]"
+                  />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-[#141923]">
+                      Sekalian perbarui Profil Sekolah dari header &amp; tanda tangan BKU
+                    </p>
+                    <p className="text-[#5C5446]">
+                      {[
+                        extractionInfo.schoolMetadata.name,
+                        extractionInfo.schoolMetadata.address,
+                        extractionInfo.schoolMetadata.headmaster
+                          ? `Kepsek: ${extractionInfo.schoolMetadata.headmaster}`
+                          : null,
+                        extractionInfo.schoolMetadata.treasurer
+                          ? `Bendahara: ${extractionInfo.schoolMetadata.treasurer}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </p>
+                  </div>
+                </label>
+              )}
+
             {/* Metadata & Summary Form */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
@@ -400,12 +548,14 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                 <Select
                   value={stage}
                   onChange={(e) =>
-                    setStage(e.target.value as "TAHAP_1" | "TAHAP_2" | "TAHUNAN")
+                    setStage(
+                      e.target.value as "TAHAP_1" | "TAHAP_2" | "TAHUNAN"
+                    )
                   }
                 >
                   <option value="TAHAP_1">Tahap 1 (Jan–Jun)</option>
                   <option value="TAHAP_2">Tahap 2 (Jul–Des)</option>
-                  <option value="TAHUNAN">Tahunan</option>
+                  <option value="TAHUNAN">Tahunan (Rekap 1 Tahun)</option>
                 </Select>
               </div>
 
@@ -414,7 +564,9 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                 <Input
                   type="number"
                   value={openingBalance}
-                  onChange={(e) => setOpeningBalance(Number(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setOpeningBalance(Number(e.target.value) || 0)
+                  }
                 />
               </div>
 
@@ -423,7 +575,9 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                 <Input
                   type="number"
                   value={regularReceived}
-                  onChange={(e) => setRegularReceived(Number(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setRegularReceived(Number(e.target.value) || 0)
+                  }
                 />
               </div>
 
@@ -438,29 +592,29 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                 />
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-slate-500">
+              <div className="rounded-xl border border-[#E5DAC5] bg-[#FAF6EE] p-3">
+                <p className="text-[11px] font-semibold uppercase text-[#6B6253]">
                   Total Dana Diterima
                 </p>
-                <p className="text-base font-extrabold text-[#0F2A56] tabular-nums mt-0.5">
+                <p className="text-base font-extrabold text-[#141923] tabular-nums mt-0.5">
                   {formatRupiah(totalReceived)}
                 </p>
               </div>
 
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-emerald-700">
+                <p className="text-[11px] font-semibold uppercase text-[#0D6E52]">
                   Total Realisasi Belanja
                 </p>
-                <p className="text-base font-extrabold text-emerald-700 tabular-nums mt-0.5">
+                <p className="text-base font-extrabold text-[#0A5740] tabular-nums mt-0.5">
                   {formatRupiah(totalSpent)}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-slate-500">
-                  Sisa Saldo Akhir (Otomatis)
+              <div className="rounded-xl border border-[#E5DAC5] bg-[#FAF6EE] p-3">
+                <p className="text-[11px] font-semibold uppercase text-[#6B6253]">
+                  Sisa Saldo Akhir (Saldo BKU)
                 </p>
-                <p className="text-base font-extrabold text-[#0F2A56] tabular-nums mt-0.5">
+                <p className="text-base font-extrabold text-[#141923] tabular-nums mt-0.5">
                   {formatRupiah(endingBalance)}
                 </p>
               </div>
@@ -469,7 +623,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
             <div className="space-y-1.5">
               <Label>Catatan Pengantar Laporan (Opsional)</Label>
               <Textarea
-                className="min-h-[70px]"
+                className="min-h-[66px]"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Catatan tambahan untuk masyarakat terkait realisasi periode ini..."
@@ -478,9 +632,14 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
 
             {/* Editable Expenses Table */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-[#0F2A56]">
-                  Rincian Pos Belanja ({expenses.length} item)
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-bold text-[#141923]">
+                  Rincian Pos Belanja (Menampilkan {visibleExpenses.length} dari{" "}
+                  {expenses.length} transaksi
+                  {monthFilter !== "ALL"
+                    ? ` — Bulan ${getMonthNameId(monthFilter)}`
+                    : ""}
+                  )
                 </h4>
                 <Button
                   type="button"
@@ -493,28 +652,63 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                 </Button>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="overflow-x-auto max-h-[520px] overflow-y-auto rounded-xl border border-[#E5DAC5]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                  <thead className="sticky top-0 z-10 bg-[#F6EFE2] border-b border-[#E5DAC5] text-[#4E4639] uppercase">
                     <tr>
-                      <th className="px-2.5 py-2.5 min-w-[130px]">Kode Rekening</th>
-                      <th className="px-2.5 py-2.5 min-w-[210px]">Komponen BOSP</th>
-                      <th className="px-2.5 py-2.5 min-w-[230px]">Uraian Kegiatan</th>
-                      <th className="px-2.5 py-2.5 min-w-[135px]">Sumber</th>
-                      <th className="px-2.5 py-2.5 min-w-[130px]">RKAS (Rp)</th>
-                      <th className="px-2.5 py-2.5 min-w-[130px]">Realisasi (Rp)</th>
+                      <th className="px-2.5 py-2.5 min-w-[100px]">Tanggal</th>
+                      <th className="px-2.5 py-2.5 min-w-[95px]">Bulan</th>
+                      <th className="px-2.5 py-2.5 min-w-[165px]">No. Bukti / Kode</th>
+                      <th className="px-2.5 py-2.5 min-w-[200px]">Komponen BOSP</th>
+                      <th className="px-2.5 py-2.5 min-w-[240px]">Uraian Kegiatan</th>
+                      <th className="px-2.5 py-2.5 min-w-[125px]">Sumber</th>
+                      <th className="px-2.5 py-2.5 min-w-[125px]">Realisasi (Rp)</th>
                       <th className="px-2.5 py-2.5 w-10"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
-                    {expenses.map((row, idx) => (
-                      <tr key={idx}>
+                  <tbody className="divide-y divide-[#EFE6D5] bg-white">
+                    {visibleExpenses.map(({ row, originalIndex }) => (
+                      <tr key={originalIndex}>
+                        <td className="p-2">
+                          <Input
+                            className="h-8 text-xs font-mono"
+                            value={row.transactionDate}
+                            placeholder="DD/MM/YYYY"
+                            onChange={(e) =>
+                              updateExpense(originalIndex, {
+                                transactionDate: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Select
+                            className="h-8 text-xs"
+                            value={row.month ?? ""}
+                            onChange={(e) =>
+                              updateExpense(originalIndex, {
+                                month: e.target.value
+                                  ? Number(e.target.value)
+                                  : null,
+                              })
+                            }
+                          >
+                            <option value="">-</option>
+                            {MONTH_NAMES_ID.slice(1).map((name, i) => (
+                              <option key={name} value={i + 1}>
+                                {name}
+                              </option>
+                            ))}
+                          </Select>
+                        </td>
                         <td className="p-2">
                           <Input
                             className="h-8 text-xs font-mono"
                             value={row.accountCode}
                             onChange={(e) =>
-                              updateExpense(idx, { accountCode: e.target.value })
+                              updateExpense(originalIndex, {
+                                accountCode: e.target.value,
+                              })
                             }
                           />
                         </td>
@@ -523,7 +717,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                             className="h-8 text-xs"
                             value={row.componentCategory}
                             onChange={(e) =>
-                              updateExpense(idx, {
+                              updateExpense(originalIndex, {
                                 componentCategory: e.target.value,
                               })
                             }
@@ -540,7 +734,9 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                             className="h-8 text-xs"
                             value={row.description}
                             onChange={(e) =>
-                              updateExpense(idx, { description: e.target.value })
+                              updateExpense(originalIndex, {
+                                description: e.target.value,
+                              })
                             }
                           />
                         </td>
@@ -549,7 +745,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                             className="h-8 text-xs"
                             value={row.fundSource}
                             onChange={(e) =>
-                              updateExpense(idx, {
+                              updateExpense(originalIndex, {
                                 fundSource: e.target.value as
                                   | "BOSP_REGULER"
                                   | "BOSP_KINERJA",
@@ -564,31 +760,25 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
                           <Input
                             type="number"
                             className="h-8 text-xs font-mono text-right"
-                            value={row.plannedAmount}
-                            onChange={(e) =>
-                              updateExpense(idx, {
-                                plannedAmount: Number(e.target.value) || 0,
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="p-2">
-                          <Input
-                            type="number"
-                            className="h-8 text-xs font-mono text-right"
                             value={row.realizedAmount}
-                            onChange={(e) =>
-                              updateExpense(idx, {
-                                realizedAmount: Number(e.target.value) || 0,
-                              })
-                            }
+                            onChange={(e) => {
+                              const val = Number(e.target.value) || 0;
+                              updateExpense(originalIndex, {
+                                realizedAmount: val,
+                                plannedAmount:
+                                  row.plannedAmount === row.realizedAmount ||
+                                  row.plannedAmount === 0
+                                    ? val
+                                    : row.plannedAmount,
+                              });
+                            }}
                           />
                         </td>
                         <td className="p-2 text-center">
                           <button
                             type="button"
-                            onClick={() => removeExpenseRow(idx)}
-                            className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                            onClick={() => removeExpenseRow(originalIndex)}
+                            className="rounded-md p-1 text-[#8E8677] hover:bg-red-50 hover:text-red-600 cursor-pointer"
                             title="Hapus baris"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -602,7 +792,7 @@ export function SmartUploadExtractor({ onSaved }: SmartUploadExtractorProps) {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-slate-100 pt-4">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-[#EFE6D5] pt-4">
               <Button
                 type="button"
                 variant="outline"

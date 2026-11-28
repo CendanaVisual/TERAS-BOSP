@@ -43,9 +43,9 @@ async function main() {
         name: "SD Negeri 7 Pedungan",
         npsn: "50103107",
         address:
-          "Jl. Raya Sesetan No. 285, Kel. Pedungan, Kec. Denpasar Selatan, Kota Denpasar, Bali 80222",
-        headmaster: "Ni Luh Putu Sariani, S.Pd., M.Pd.",
-        treasurer: "I Made Adi Wirawan, S.Pd.",
+          "Jalan Pulau Moyo No. 63 Pedungan, Kec. Denpasar Selatan, Kota Denpasar, Bali",
+        headmaster: "Made Wahyuni Indrawati, S.Pd.SD., M.Pd.",
+        treasurer: "Ni Luh Putu Sri Cahayani, S.Pd.",
         phone: "(0361) 720418",
         email: "sdn7pedungan63@gmail.com",
         district: "Kec. Denpasar Selatan, Kota Denpasar",

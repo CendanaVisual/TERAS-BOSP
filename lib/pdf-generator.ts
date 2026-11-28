@@ -21,6 +21,8 @@ export interface PdfReportPeriod {
     componentCategory: string;
     accountCode: string;
     description: string;
+    transactionDate?: string | null;
+    month?: number | null;
     fundSource: "BOSP_REGULER" | "BOSP_KINERJA";
     plannedAmount: number;
     realizedAmount: number;
@@ -205,7 +207,7 @@ export async function generateBospOfficialPdf(
       color: navy,
     });
     const headers = [
-      { text: "Kode Rek.", x: colX[0] + 4 },
+      { text: "Bukti / Tgl", x: colX[0] + 4 },
       { text: "Uraian Belanja", x: colX[1] + 4 },
       { text: "Komponen BOSP", x: colX[2] + 4 },
       { text: "Sumber", x: colX[3] + 4 },
@@ -230,7 +232,10 @@ export async function generateBospOfficialPdf(
     const item = period.expenses[i];
     const descLines = wrapText(item.description, 26).slice(0, 2);
     const compLines = wrapText(item.componentCategory, 22).slice(0, 2);
-    const rowLines = Math.max(descLines.length, compLines.length);
+    const codeLines = item.transactionDate
+      ? [sanitizePdfText(item.accountCode), sanitizePdfText(item.transactionDate)]
+      : [sanitizePdfText(item.accountCode)];
+    const rowLines = Math.max(codeLines.length, descLines.length, compLines.length);
     const rowHeight = rowLines * 10 + 8;
 
     if (y - rowHeight < margin + 85) {
@@ -256,12 +261,14 @@ export async function generateBospOfficialPdf(
       color: borderGray,
     });
 
-    page.drawText(sanitizePdfText(item.accountCode), {
-      x: colX[0] + 4,
-      y: y - 12,
-      size: 6.8,
-      font: fontRegular,
-      color: slate,
+    codeLines.forEach((line, li) => {
+      page.drawText(line, {
+        x: colX[0] + 4,
+        y: y - 11 - li * 10,
+        size: li === 0 ? 6.8 : 6.2,
+        font: fontRegular,
+        color: slate,
+      });
     });
 
     descLines.forEach((line, li) => {

@@ -20,7 +20,7 @@ export async function GET(
       where: { id },
       include: {
         expenses: {
-          orderBy: [{ componentCategory: "asc" }, { accountCode: "asc" }],
+          orderBy: [{ month: "asc" }, { accountCode: "asc" }],
         },
       },
     });
@@ -134,6 +134,8 @@ export async function GET(
           componentCategory: e.componentCategory,
           accountCode: e.accountCode,
           description: e.description,
+          transactionDate: e.transactionDate,
+          month: e.month,
           fundSource: e.fundSource,
           plannedAmount: toNumber(e.plannedAmount),
           realizedAmount: toNumber(e.realizedAmount),

@@ -4,6 +4,8 @@ import { extractBospWithAI } from "@/lib/ai-extractor";
 import { parseFinancialDocument } from "@/lib/file-parser";
 import { storeOfficialDocument } from "@/lib/storage";
 
+export const maxDuration = 60;
+
 const ALLOWED_EXTENSIONS = [".xlsx", ".xls", ".csv", ".pdf"];
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
 

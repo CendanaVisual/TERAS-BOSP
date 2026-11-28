@@ -70,15 +70,15 @@ export function FeedbackInbox({ feedbacks, onRefresh }: FeedbackInboxProps) {
   };
 
   return (
-    <Card>
-      <CardHeader className="border-b border-slate-100 pb-4">
+    <Card className="border-[#E5DAC5]">
+      <CardHeader className="border-b border-[#EFE6D5] p-4 sm:p-6 pb-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <Inbox className="h-5 w-5 text-[#0F2A56]" />
-              Kotak Masuk Pengaduan & Aspirasi Publik
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Inbox className="h-5 w-5 text-[#B8862D] shrink-0" />
+              Kotak Masuk Pengaduan &amp; Aspirasi Publik
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs sm:text-sm">
               Pesan yang dikirim orang tua murid, komite sekolah, atau masyarakat melalui Portal Umum.
             </CardDescription>
           </div>
@@ -87,15 +87,16 @@ export function FeedbackInbox({ feedbacks, onRefresh }: FeedbackInboxProps) {
             variant={filterUnread ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterUnread(!filterUnread)}
+            className="w-full sm:w-auto h-9 sm:h-8"
           >
             {filterUnread ? "Tampilkan Semua" : "Hanya Belum Dibaca"}
           </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="pt-5 space-y-4">
+      <CardContent className="p-4 sm:p-6 pt-5 space-y-4">
         {visible.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">
+          <p className="py-8 text-center text-sm text-[#6B6253]">
             Tidak ada pesan pengaduan pada tampilan ini.
           </p>
         ) : (
@@ -111,26 +112,26 @@ export function FeedbackInbox({ feedbacks, onRefresh }: FeedbackInboxProps) {
                 key={item.id}
                 className={`rounded-xl border p-4 space-y-3 ${
                   item.isRead
-                    ? "border-slate-200 bg-white"
-                    : "border-blue-200 bg-blue-50/40"
+                    ? "border-[#E5DAC5] bg-[#FFFDF9]"
+                    : "border-[#C9A24D]/60 bg-[#FAF4E8]/70"
                 }`}
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-[#0F2A56]">
+                      <span className="font-bold text-[#141923]">
                         {item.senderName}
                       </span>
                       <Badge variant="navy">{item.senderRole}</Badge>
                       {!item.isRead && <Badge variant="amber">Baru</Badge>}
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#6B6253] break-words">
                       Kontak: <strong>{item.contact}</strong> •{" "}
                       {formatDateId(item.createdAt)}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Button
                       type="button"
                       variant="outline"
@@ -139,6 +140,7 @@ export function FeedbackInbox({ feedbacks, onRefresh }: FeedbackInboxProps) {
                       onClick={() =>
                         void updateFeedback(item.id, { isRead: !item.isRead })
                       }
+                      className="flex-1 sm:flex-initial h-9 sm:h-8"
                     >
                       <MailOpen className="h-3.5 w-3.5" />
                       {item.isRead ? "Tandai Belum Dibaca" : "Tandai Dibaca"}
@@ -149,20 +151,20 @@ export function FeedbackInbox({ feedbacks, onRefresh }: FeedbackInboxProps) {
                       size="sm"
                       disabled={isBusy}
                       onClick={() => void deleteFeedback(item.id)}
-                      className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                      className="h-9 sm:h-8 text-red-600 hover:bg-red-50 hover:text-red-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>
 
-                <p className="rounded-lg bg-slate-50 border border-slate-100 p-3 text-sm text-slate-800 whitespace-pre-line">
+                <p className="rounded-xl bg-[#FAF6EE] border border-[#EFE6D5] p-3 text-sm text-[#1E2430] whitespace-pre-line break-words">
                   {item.message}
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Input
-                    className="h-9 text-xs"
+                    className="h-10 sm:h-9 text-base sm:text-xs"
                     placeholder="Catat tindak lanjut internal admin/bendahara..."
                     value={noteVal}
                     onChange={(e) =>
@@ -180,6 +182,7 @@ export function FeedbackInbox({ feedbacks, onRefresh }: FeedbackInboxProps) {
                         adminNote: noteVal,
                       })
                     }
+                    className="w-full sm:w-auto h-10 sm:h-9 shrink-0"
                   >
                     <Check className="h-3.5 w-3.5" />
                     Simpan Catatan

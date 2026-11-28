@@ -133,9 +133,9 @@ export function PublicHeader({
                     </Badge>
                   </div>
 
-                  <h1 className="font-display text-xl sm:text-3xl lg:text-4xl font-bold tracking-wide text-[#FAF5EA] leading-tight flex items-center gap-2.5">
+                  <h1 className="font-display text-lg sm:text-3xl lg:text-4xl font-bold tracking-wide text-[#FAF5EA] leading-tight flex items-center gap-2.5">
                     <Building2 className="h-6 w-6 text-[#D4AF37] shrink-0 hidden md:block" />
-                    <span className="truncate sm:whitespace-normal">
+                    <span className="break-words">
                       {school.name}
                     </span>
                   </h1>
@@ -162,18 +162,22 @@ export function PublicHeader({
               </div>
 
               <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 pt-0.5">
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 sm:py-1.5 text-xs border border-[#C9A24D]/25 backdrop-blur-xs">
-                  <UserCheck className="h-3.5 w-3.5 text-[#DFBC6F] shrink-0" />
-                  <span className="text-[#C7BFA9] shrink-0">Kepala Sekolah:</span>
-                  <span className="font-semibold text-[#FAF5EA] truncate">
-                    {school.headmaster}
+                <div className="inline-flex items-start sm:items-center gap-2 rounded-xl bg-white/5 px-3 py-2 sm:py-1.5 text-xs border border-[#C9A24D]/25 backdrop-blur-xs min-w-0">
+                  <UserCheck className="h-3.5 w-3.5 text-[#DFBC6F] shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="min-w-0 leading-snug">
+                    <span className="text-[#C7BFA9]">Kepala Sekolah: </span>
+                    <span className="font-semibold text-[#FAF5EA] break-words">
+                      {school.headmaster}
+                    </span>
                   </span>
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 sm:py-1.5 text-xs border border-[#C9A24D]/25 backdrop-blur-xs">
-                  <UserCheck className="h-3.5 w-3.5 text-[#DFBC6F] shrink-0" />
-                  <span className="text-[#C7BFA9] shrink-0">Bendahara BOSP:</span>
-                  <span className="font-semibold text-[#FAF5EA] truncate">
-                    {school.treasurer}
+                <div className="inline-flex items-start sm:items-center gap-2 rounded-xl bg-white/5 px-3 py-2 sm:py-1.5 text-xs border border-[#C9A24D]/25 backdrop-blur-xs min-w-0">
+                  <UserCheck className="h-3.5 w-3.5 text-[#DFBC6F] shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="min-w-0 leading-snug">
+                    <span className="text-[#C7BFA9]">Bendahara BOSP: </span>
+                    <span className="font-semibold text-[#FAF5EA] break-words">
+                      {school.treasurer}
+                    </span>
                   </span>
                 </div>
               </div>

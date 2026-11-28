@@ -240,75 +240,80 @@ export function ExpenseTable({
       </CardHeader>
 
       <CardContent className="p-0">
-        {/* Clean Mobile Card List (< md) */}
-        <div className="md:hidden divide-y divide-[#EFE6D5]">
+        {/* Clean Mobile & Portrait Tablet Card Grid (< lg) */}
+        <div className="lg:hidden">
           {displayedRows.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-[#6B6253]">
               Tidak ada rincian belanja yang cocok dengan filter pencarian.
             </div>
           ) : (
             <>
-              {displayedRows.map((item) => (
-                <div key={item.id} className="p-4 space-y-2.5 bg-[#FFFDF9]">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      {item.transactionDate && (
-                        <span className="rounded bg-[#F3ECE0] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4E4639]">
-                          {item.transactionDate}
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-3 md:p-4 divide-[#EFE6D5]">
+                {displayedRows.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 space-y-2.5 bg-[#FFFDF9] md:rounded-xl md:border md:border-[#EAE0CE]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        {item.transactionDate && (
+                          <span className="rounded bg-[#F3ECE0] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4E4639]">
+                            {item.transactionDate}
+                          </span>
+                        )}
+                        <span className="font-mono text-[11px] font-medium text-[#6B6253] truncate">
+                          {item.accountCode}
                         </span>
-                      )}
-                      <span className="font-mono text-[11px] font-medium text-[#6B6253] truncate">
-                        {item.accountCode}
-                      </span>
+                      </div>
+                      <Badge
+                        variant={
+                          item.fundSource === "BOSP_KINERJA" ? "navy" : "emerald"
+                        }
+                        className="text-[10px] shrink-0"
+                      >
+                        {FUND_SOURCE_LABELS[item.fundSource]}
+                      </Badge>
                     </div>
-                    <Badge
-                      variant={
-                        item.fundSource === "BOSP_KINERJA" ? "navy" : "emerald"
-                      }
-                      className="text-[10px] shrink-0"
-                    >
-                      {FUND_SOURCE_LABELS[item.fundSource]}
-                    </Badge>
-                  </div>
 
-                  <p className="text-sm font-semibold text-[#141923] leading-snug">
-                    {item.description}
-                  </p>
+                    <p className="text-sm font-semibold text-[#141923] leading-snug break-words">
+                      {item.description}
+                    </p>
 
-                  <p className="text-[11px] font-medium text-[#8A6820] bg-[#FAF2E3] border border-[#EADBC0] rounded-lg px-2.5 py-1 inline-block">
-                    {item.componentCategory}
-                  </p>
+                    <p className="text-[11px] font-medium text-[#8A6820] bg-[#FAF2E3] border border-[#EADBC0] rounded-lg px-2.5 py-1 inline-block">
+                      {item.componentCategory}
+                    </p>
 
-                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#ECE2CF] bg-[#FAF6EE] p-2.5 text-center">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide text-[#736957]">
-                        RKAS
-                      </p>
-                      <p className="text-xs font-mono font-semibold text-[#3C372E] tabular-nums mt-0.5">
-                        {formatRupiah(item.plannedAmount)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide text-[#736957]">
-                        Realisasi
-                      </p>
-                      <p className="text-xs font-mono font-bold text-[#0D6E52] tabular-nums mt-0.5">
-                        {formatRupiah(item.realizedAmount)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide text-[#736957]">
-                        Serapan
-                      </p>
-                      <p className="text-xs font-mono font-bold text-[#141923] tabular-nums mt-0.5">
-                        {item.absorptionPct}%
-                      </p>
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#ECE2CF] bg-[#FAF6EE] p-2.5 text-center">
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-wide text-[#736957]">
+                          RKAS
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-mono font-semibold text-[#3C372E] tabular-nums mt-0.5 truncate">
+                          {formatRupiah(item.plannedAmount)}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-wide text-[#736957]">
+                          Realisasi
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-mono font-bold text-[#0D6E52] tabular-nums mt-0.5 truncate">
+                          {formatRupiah(item.realizedAmount)}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-wide text-[#736957]">
+                          Serapan
+                        </p>
+                        <p className="text-[11px] sm:text-xs font-mono font-bold text-[#141923] tabular-nums mt-0.5">
+                          {item.absorptionPct}%
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
 
-              {/* Mobile Total Summary */}
+              {/* Mobile & Tablet Total Summary */}
               <div className="p-4 bg-[#FAF2E3] border-t-2 border-[#D9C7A3] space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#141923]">
                   Total ({filteredAndSorted.length} pos belanja)
@@ -338,8 +343,8 @@ export function ExpenseTable({
           )}
         </div>
 
-        {/* Full Sortable Table (md+) */}
-        <div className="hidden md:block overflow-x-auto">
+        {/* Full Sortable Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-[#F6EFE2] border-b border-[#E5DAC5] text-xs uppercase tracking-wider text-[#4E4639]">
               <tr>

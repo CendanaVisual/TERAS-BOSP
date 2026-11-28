@@ -70,7 +70,7 @@ async function PublicPortalContent({ searchParams }: PublicPageProps) {
         ) : (
           <Card className="overflow-hidden border-[#DECFA8] bg-gradient-to-br from-[#FFFDF9] via-[#FAF4E8] to-[#F6EDE0]">
             <div className="h-1.5 w-full bg-gradient-to-r from-[#9E7828] via-[#DFBC6F] to-[#9E7828]" />
-            <CardContent className="py-10 px-6 sm:px-10">
+            <CardContent className="py-8 px-4 sm:py-10 sm:px-10">
               <div className="mx-auto max-w-2xl text-center space-y-4">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C9A24D]/40 bg-[#141923] text-[#E6C67A] shadow-sm">
                   <Megaphone className="h-6 w-6" />
@@ -126,8 +126,8 @@ async function PublicPortalContent({ searchParams }: PublicPageProps) {
         </div>
       </main>
 
-      <footer className="border-t border-[#E3D7C1] bg-[#10141C] text-[#D7CEBE] py-7">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <footer className="border-t border-[#E3D7C1] bg-[#10141C] text-[#D7CEBE] py-6 sm:py-7">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left text-xs">
           <p>
             © {new Date().getFullYear()}{" "}
             <strong className="font-display text-[#E8C97B] tracking-wide">

@@ -68,17 +68,17 @@ export function SchoolProfileForm({
   };
 
   return (
-    <Card>
-      <CardHeader className="border-b border-slate-100 pb-4">
-        <CardTitle className="flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-[#0F2A56]" />
-          Pengaturan Identitas & Profil Sekolah
+    <Card className="border-[#E5DAC5]">
+      <CardHeader className="border-b border-[#EFE6D5] p-4 sm:p-6 pb-4">
+        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+          <Building2 className="h-5 w-5 text-[#B8862D] shrink-0" />
+          Pengaturan Identitas &amp; Profil Sekolah
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-xs sm:text-sm">
           Informasi ini ditampilkan pada header Portal Transparansi Umum dan dokumen PDF resmi.
         </CardDescription>
       </CardHeader>
-      <CardContent className="pt-5">
+      <CardContent className="p-4 sm:p-6 pt-5">
         {savedMsg && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -178,7 +178,12 @@ export function SchoolProfileForm({
           </div>
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={saving}>
+            <Button
+              type="submit"
+              variant="gold"
+              disabled={saving}
+              className="w-full sm:w-auto h-11 sm:h-10 font-bold"
+            >
               <Save className="h-4 w-4" />
               {saving ? "Menyimpan..." : "Simpan Profil Sekolah"}
             </Button>

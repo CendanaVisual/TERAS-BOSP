@@ -130,25 +130,26 @@ export function ComponentChart({
                 Belum ada rincian belanja pada periode ini.
               </div>
             ) : chartMode === "monthly" && hasMonthly ? (
-              <ResponsiveContainer width="100%" height={330}>
+              <ResponsiveContainer width="100%" height={310}>
                 <BarChart
                   data={monthlyBreakdown}
-                  margin={{ top: 12, right: 16, left: 6, bottom: 32 }}
+                  margin={{ top: 12, right: 10, left: 0, bottom: 32 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5DAC5" />
                   <XAxis
                     dataKey="monthName"
                     interval={0}
-                    angle={-25}
+                    angle={-30}
                     textAnchor="end"
                     height={55}
-                    tick={{ fontSize: 11, fill: "#4A4337" }}
+                    tick={{ fontSize: 10, fill: "#4A4337" }}
                   />
                   <YAxis
+                    width={46}
                     tickFormatter={(val) =>
                       formatRupiahCompact(Number(val)).replace("Rp ", "")
                     }
-                    tick={{ fontSize: 11, fill: "#4A4337" }}
+                    tick={{ fontSize: 10, fill: "#4A4337" }}
                   />
                   <Tooltip
                     formatter={(value: unknown) => [
@@ -165,7 +166,7 @@ export function ComponentChart({
                   />
                   <Legend
                     formatter={() => "Realisasi Belanja per Bulan (BKU)"}
-                    wrapperStyle={{ fontSize: "12px" }}
+                    wrapperStyle={{ fontSize: "11px" }}
                   />
                   <Bar
                     dataKey="realizedAmount"
@@ -176,10 +177,10 @@ export function ComponentChart({
                 </BarChart>
               </ResponsiveContainer>
             ) : chartMode === "bar" ? (
-              <ResponsiveContainer width="100%" height={330}>
+              <ResponsiveContainer width="100%" height={310}>
                 <BarChart
                   data={activeItems}
-                  margin={{ top: 12, right: 16, left: 6, bottom: 56 }}
+                  margin={{ top: 12, right: 10, left: 0, bottom: 56 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5DAC5" />
                   <XAxis
@@ -187,14 +188,15 @@ export function ComponentChart({
                     angle={-30}
                     textAnchor="end"
                     interval={0}
-                    height={70}
-                    tick={{ fontSize: 11, fill: "#4A4337" }}
+                    height={68}
+                    tick={{ fontSize: 10, fill: "#4A4337" }}
                   />
                   <YAxis
+                    width={46}
                     tickFormatter={(val) =>
                       formatRupiahCompact(Number(val)).replace("Rp ", "")
                     }
-                    tick={{ fontSize: 11, fill: "#4A4337" }}
+                    tick={{ fontSize: 10, fill: "#4A4337" }}
                   />
                   <Tooltip
                     formatter={(value: unknown, name: unknown) => [
@@ -215,7 +217,7 @@ export function ComponentChart({
                         ? "Anggaran (RKAS)"
                         : "Realisasi Belanja"
                     }
-                    wrapperStyle={{ fontSize: "12px" }}
+                    wrapperStyle={{ fontSize: "11px" }}
                   />
                   <Bar
                     dataKey="plannedAmount"
@@ -232,16 +234,16 @@ export function ComponentChart({
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <ResponsiveContainer width="100%" height={330}>
+              <ResponsiveContainer width="100%" height={310}>
                 <PieChart>
                   <Pie
                     data={activeItems}
                     dataKey="realizedAmount"
                     nameKey="shortLabel"
                     cx="50%"
-                    cy="50%"
-                    innerRadius={70}
-                    outerRadius={118}
+                    cy="46%"
+                    innerRadius="42%"
+                    outerRadius="74%"
                     paddingAngle={2}
                   >
                     {activeItems.map((entry) => (
@@ -260,7 +262,7 @@ export function ComponentChart({
                       fontSize: "12px",
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: "11px" }} />
+                  <Legend wrapperStyle={{ fontSize: "10px" }} />
                 </PieChart>
               </ResponsiveContainer>
             )}

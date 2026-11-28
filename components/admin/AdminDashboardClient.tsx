@@ -197,7 +197,7 @@ export function AdminDashboardClient({
       </header>
 
       {/* Tab Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         {activeTab === "upload" && (
           <SmartUploadExtractor
             onSaved={() => {
